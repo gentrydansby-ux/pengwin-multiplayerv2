@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Peng Win: The Depths</title>
     <style>
         /* Base Styling & Fonts */
@@ -12,11 +12,13 @@
             margin: 0; overflow: hidden; background-color: #050510;
             display: flex; justify-content: center; align-items: center;
             height: 100vh; color: white; font-family: 'VT323', monospace;
-            user-select: none;
+            user-select: none; touch-action: none; /* Crucial for mobile! Stops swiping from moving the webpage */
+            -webkit-touch-callout: none;
         }
         
         #game-container { 
             position: relative; width: 400px; height: 600px; 
+            max-width: 100vw; max-height: 100vh; /* Ensures it fits on mobile screens */
             border-radius: 15px; overflow: hidden;
             box-shadow: 0 0 50px rgba(0, 255, 255, 0.2), 0 0 15px rgba(255, 215, 0, 0.3);
             border: 4px solid rgba(255, 255, 255, 0.1);
@@ -138,7 +140,7 @@
         @keyframes pulseFast { 0% { box-shadow: 0 0 5px #880; } 50% { box-shadow: 0 0 20px #ff0; } 100% { box-shadow: 0 0 5px #880; } }
     </style>
 </head>
-<body onclick="initAudio()">
+<body onpointerdown="initAudio()">
 
 <div id="game-container">
     <canvas id="gameCanvas" width="400" height="600"></canvas>
@@ -157,23 +159,22 @@
         <p style="font-size: 22px; color: #FFF; margin-top: -5px;">High Score: <span id="menu-highscore">0</span></p>
         
         <div class="menu-buttons">
-            <button onmousedown="sfxClick()" onclick="startGame()" style="width: 80%; font-size: 28px;">START SOLO</button>
-            <button class="btn-coop" onmousedown="sfxClick()" onclick="openCoopMenu()" style="width: 80%; font-size: 24px;">CO-OP MODE</button>
-            <button onmousedown="sfxClick()" onclick="openShop()">BIOMES</button>
-            <button onmousedown="sfxClick()" onclick="openSkins()">SKINS</button>
+            <button onpointerdown="sfxClick()" onclick="startGame()" style="width: 80%; font-size: 28px;">START SOLO</button>
+            <button class="btn-coop" onpointerdown="sfxClick()" onclick="openCoopMenu()" style="width: 80%; font-size: 24px;">CO-OP MODE</button>
+            <button onpointerdown="sfxClick()" onclick="openShop()">BIOMES</button>
+            <button onpointerdown="sfxClick()" onclick="openSkins()">SKINS</button>
         </div>
         
-        <button class="btn-delete" onmousedown="sfxClick()" onclick="deleteData()">WIPE SAVE DATA</button>
+        <button class="btn-delete" onpointerdown="sfxClick()" onclick="deleteData()">WIPE SAVE DATA</button>
     </div>
 
     <div id="coop-menu-screen" class="screen hidden">
         <h2>MULTIPLAYER</h2>
         <p>Play with up to 4 friends!</p>
-        <p style="font-size: 16px; color: #AAA;">(Requires backend server to sync)</p>
         <div class="menu-buttons" style="margin-top: 20px;">
-            <button class="btn-coop" onmousedown="sfxClick()" onclick="createLobby()" style="width: 80%;">CREATE LOBBY</button>
-            <button class="btn-coop" onmousedown="sfxClick()" onclick="openJoinScreen()" style="width: 80%;">JOIN LOBBY</button>
-            <button onmousedown="sfxClick()" onclick="returnToMenu()" style="margin-top: 20px; width: 80%;">BACK TO MENU</button>
+            <button class="btn-coop" onpointerdown="sfxClick()" onclick="createLobby()" style="width: 80%;">CREATE LOBBY</button>
+            <button class="btn-coop" onpointerdown="sfxClick()" onclick="openJoinScreen()" style="width: 80%;">JOIN LOBBY</button>
+            <button onpointerdown="sfxClick()" onclick="returnToMenu()" style="margin-top: 20px; width: 80%;">BACK TO MENU</button>
         </div>
     </div>
 
@@ -181,8 +182,8 @@
         <h2>JOIN LOBBY</h2>
         <p>Enter 5-Letter Code:</p>
         <input type="text" id="lobby-input" maxlength="5" autocomplete="off" spellcheck="false">
-        <button class="btn-coop" onmousedown="sfxClick()" onclick="joinLobby()" style="width: 80%;">JOIN</button>
-        <button onmousedown="sfxClick()" onclick="openCoopMenu()" style="margin-top: 20px; width: 80%;">BACK</button>
+        <button class="btn-coop" onpointerdown="sfxClick()" onclick="joinLobby()" style="width: 80%;">JOIN</button>
+        <button onpointerdown="sfxClick()" onclick="openCoopMenu()" style="margin-top: 20px; width: 80%;">BACK</button>
     </div>
 
     <div id="lobby-screen" class="screen hidden">
@@ -198,29 +199,29 @@
             <div class="player-slot">5. Waiting for player...</div>
         </div>
 
-        <button id="lobby-start-btn" class="btn-coop" onmousedown="sfxClick()" onclick="startLobbyGame()" style="width: 80%; font-size: 24px; display:none;">START GAME</button>
-        <button onmousedown="sfxClick()" onclick="returnToMenu()" style="margin-top: 10px; width: 80%;">LEAVE LOBBY</button>
+        <button id="lobby-start-btn" class="btn-coop" onpointerdown="sfxClick()" onclick="startLobbyGame()" style="width: 80%; font-size: 24px; display:none;">START GAME</button>
+        <button onpointerdown="sfxClick()" onclick="returnToMenu()" style="margin-top: 10px; width: 80%;">LEAVE LOBBY</button>
     </div>
 
     <div id="shop-screen" class="screen hidden">
         <h2>BIOME SHOP</h2>
         <p style="margin-bottom: 10px;">Bank: <span id="shop-total">0</span> 🐟</p>
         <div id="shop-items" class="shop-grid"></div>
-        <button onmousedown="sfxClick()" onclick="returnToMenu()" style="margin-top: 10px; width: 80%;">BACK TO MENU</button>
+        <button onpointerdown="sfxClick()" onclick="returnToMenu()" style="margin-top: 10px; width: 80%;">BACK TO MENU</button>
     </div>
 
     <div id="skins-screen" class="screen hidden">
         <h2>PENGUIN SKINS</h2>
         <p style="margin-bottom: 10px;">Bank: <span id="skins-total">0</span> 🐟</p>
         <div id="skin-items" class="shop-grid"></div>
-        <button onmousedown="sfxClick()" onclick="returnToMenu()" style="margin-top: 10px; width: 80%;">BACK TO MENU</button>
+        <button onpointerdown="sfxClick()" onclick="returnToMenu()" style="margin-top: 10px; width: 80%;">BACK TO MENU</button>
     </div>
 
     <div id="game-over-screen" class="screen hidden">
         <h1 id="go-title" style="color: #FF4444; text-shadow: 0 4px 0 #8B0000, 0 0 20px rgba(255,0,0,0.6);">CRASHED!</h1>
         <p id="go-subtitle">Fish Earned: <span id="end-score">0</span></p>
-        <button onmousedown="sfxClick()" onclick="startGame()">PLAY AGAIN</button>
-        <button onmousedown="sfxClick()" onclick="returnToMenu()">MAIN MENU</button>
+        <button onpointerdown="sfxClick()" onclick="startGame()">PLAY AGAIN</button>
+        <button onpointerdown="sfxClick()" onclick="returnToMenu()">MAIN MENU</button>
     </div>
 </div>
 
@@ -492,43 +493,11 @@
     const MAX_DEPTHS_FRAMES = 3600; let depthsTimer = MAX_DEPTHS_FRAMES;
     const player = { x: 200, y: 500, size: 30, vx: 0, speed: 1.8, friction: 0.80, rotation: 0, invincTimer: 0 };
     let entities = []; let speedLines = []; let particles = []; let trails = [];
-    const keys = { a: false, d: false };
-
-    // --- MULTIPLAYER STATE ---
-    // Only connect if socket.io is available (fails gracefully in solo offline mode)
-    let socket = null;
-    if (typeof io !== 'undefined') {
-        socket = io();
-    }
-    let isMultiplayer = false;
-    let isHost = false;
-    let currentLobbyCode = '';
-    let otherPlayers = {};
-
-    // --- SOCKET LISTENERS ---
-    if (socket) {
-        socket.on('lobbyCreated', (data) => {
-            isHost = true;
-            currentLobbyCode = data.code;
-            document.getElementById('lobby-code-display').innerText = currentLobbyCode;
-            updateLobbyUI(data.players);
-        });
-
-        socket.on('lobbyUpdate', (data) => { updateLobbyUI(data.players); });
-
-        socket.on('lobbyError', (msg) => { alert(msg); });
-
-        socket.on('gameStarted', (data) => {
-            isMultiplayer = true;
-            startGame();
-        });
-
-        socket.on('playerMoved', (data) => {
-            otherPlayers[data.id] = data;
-        });
-    }
-
+    
     // --- INPUT ---
+    const keys = { a: false, d: false };
+    let touchTargetX = null; // Track finger position
+
     window.addEventListener('keydown', (e) => {
         initAudio(); 
         const k = e.key.toLowerCase();
@@ -540,6 +509,48 @@
         if (k === 'a' || e.code === 'ArrowLeft') keys.a = false;
         if (k === 'd' || e.code === 'ArrowRight') keys.d = false;
     });
+
+    // Touch Support for Game Canvas
+    canvas.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        initAudio();
+        updateTouch(e);
+    }, { passive: false });
+
+    canvas.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+        updateTouch(e);
+    }, { passive: false });
+
+    canvas.addEventListener('touchend', (e) => {
+        e.preventDefault();
+        touchTargetX = null;
+    }, { passive: false });
+
+    function updateTouch(e) {
+        const rect = canvas.getBoundingClientRect();
+        const touchX = e.touches[0].clientX - rect.left;
+        // Scale the touch coordinate to match our 400px internal canvas width
+        const scaleX = canvas.width / rect.width;
+        touchTargetX = touchX * scaleX;
+    }
+
+    // --- MULTIPLAYER STATE ---
+    let socket = null;
+    if (typeof io !== 'undefined') { socket = io(); }
+    let isMultiplayer = false; let isHost = false; let currentLobbyCode = ''; let otherPlayers = {};
+
+    // --- SOCKET LISTENERS ---
+    if (socket) {
+        socket.on('lobbyCreated', (data) => {
+            isHost = true; currentLobbyCode = data.code;
+            document.getElementById('lobby-code-display').innerText = currentLobbyCode; updateLobbyUI(data.players);
+        });
+        socket.on('lobbyUpdate', (data) => { updateLobbyUI(data.players); });
+        socket.on('lobbyError', (msg) => { alert(msg); });
+        socket.on('gameStarted', (data) => { isMultiplayer = true; startGame(); });
+        socket.on('playerMoved', (data) => { otherPlayers[data.id] = data; });
+    }
 
     // --- UI MANAGEMENT ---
     function hideAllScreens() { document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden')); }
@@ -615,7 +626,7 @@
         for (const [id, biome] of Object.entries(biomes)) {
             if (biome.secret && !unlockedBiomes.includes(id)) continue;
             const isUnlocked = unlockedBiomes.includes(id); const isSelected = currentBiomeId === id;
-            let btnHTML = isSelected ? `<button disabled>EQUIPPED</button>` : isUnlocked ? `<button onmousedown="sfxClick()" onclick="equipBiome('${id}')">EQUIP</button>` : `<button ${(totalFish >= biome.cost) ? '' : 'disabled'} onmousedown="sfxClick()" onclick="buyBiome('${id}')">${biome.cost} 🐟</button>`;
+            let btnHTML = isSelected ? `<button disabled>EQUIPPED</button>` : isUnlocked ? `<button onpointerdown="sfxClick()" onclick="equipBiome('${id}')">EQUIP</button>` : `<button ${(totalFish >= biome.cost) ? '' : 'disabled'} onpointerdown="sfxClick()" onclick="buyBiome('${id}')">${biome.cost} 🐟</button>`;
             let extraClass = id === 'depths' ? 'depths-item' : id === 'racetrack' ? 'racetrack-item' : '';
             let multText = id === 'depths' ? `<br><span style="font-size: 14px; color: #FF4444;">(DEATH)</span>` : id === 'racetrack' ? `<br><span style="font-size: 14px; color: #FFD700;">(x${biome.mult} Fish - SECRET)</span>` : biome.mult > 1 ? `<br><span style="font-size: 14px; color: #FFD700;">(x${biome.mult} Fish)</span>` : '';
             shopDiv.innerHTML += `<div class="shop-item ${extraClass}" style="border-color: ${biome.line};"><span style="color: ${(biome.bg.includes('000') || biome.bg === '#010103' || biome.bg === '#3a3b3c') ? '#FFF' : biome.bg}; filter: brightness(1.5); text-shadow: 0 2px 0 #000;">${biome.name} ${multText}</span>${btnHTML}</div>`;
@@ -626,7 +637,7 @@
         const skinsDiv = document.getElementById('skin-items'); skinsDiv.innerHTML = '';
         for (const [id, skin] of Object.entries(skinData)) {
             const isUnlocked = unlockedSkins.includes(id); const isSelected = currentSkinId === id;
-            let btnHTML = isSelected ? `<button disabled>EQUIPPED</button>` : isUnlocked ? `<button onmousedown="sfxClick()" onclick="equipSkin('${id}')">EQUIP</button>` : `<button ${(totalFish >= skin.cost) ? '' : 'disabled'} onmousedown="sfxClick()" onclick="buySkin('${id}')">${skin.cost} 🐟</button>`;
+            let btnHTML = isSelected ? `<button disabled>EQUIPPED</button>` : isUnlocked ? `<button onpointerdown="sfxClick()" onclick="equipSkin('${id}')">EQUIP</button>` : `<button ${(totalFish >= skin.cost) ? '' : 'disabled'} onpointerdown="sfxClick()" onclick="buySkin('${id}')">${skin.cost} 🐟</button>`;
             skinsDiv.innerHTML += `<div class="shop-item" style="border-color: ${skin.color};"><span style="color: ${skin.color}; text-shadow: 0 2px 0 #000;">${skin.name}</span>${btnHTML}</div>`;
         }
     }
@@ -640,7 +651,7 @@
     function startGame() {
         hideAllScreens();
         document.getElementById('hud').classList.remove('hidden');
-        score = 0; survivalScore = 0; itemsCollected = 0; 
+        score = 0; survivalScore = 0; itemsCollected = 0; touchTargetX = null;
         currentSpeed = currentBiomeId === 'depths' ? 12 : currentBiomeId === 'racetrack' ? 10 : 7; 
         depthsTimer = MAX_DEPTHS_FRAMES; player.x = 200; player.vx = 0; player.invincTimer = 0;
         entities = []; speedLines = []; particles = []; trails = [];
@@ -701,7 +712,17 @@
             let baseSpeed = currentBiomeId === 'racetrack' ? 10 : 7; currentSpeed = Math.min(26, baseSpeed + (itemsCollected * 0.2));
         }
 
-        if (keys.a) player.vx -= player.speed; if (keys.d) player.vx += player.speed;
+        // Steer with touch OR keyboard
+        if (touchTargetX !== null) {
+            const diff = touchTargetX - player.x;
+            if (Math.abs(diff) > 10) {
+                player.vx += Math.sign(diff) * player.speed;
+            }
+        } else {
+            if (keys.a) player.vx -= player.speed; 
+            if (keys.d) player.vx += player.speed;
+        }
+
         player.vx *= player.friction; player.x += player.vx; player.rotation = player.vx * 0.06;
 
         if (player.x < 25) { player.x = 25; player.vx = 0; }
