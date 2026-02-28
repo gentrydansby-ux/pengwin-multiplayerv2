@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Peng Win: The Depths</title>
+    <style>
+        /* Base Styling & Fonts */
+        @import url('https://fonts.googleapis.com/css2?family=VT323&display=swap');
+        
+        body {
+            margin: 0; overflow: hidden; background-color: #050510;
+            display: flex; justify-content: center; align-items: center;
+            height: 100vh; color: white; font-family: 'VT323', monospace;
+            user-select: none;
+        }
+        
+        #game-container { 
+            position: relative; width: 400px; height: 600px; 
+            border-radius: 15px; overflow: hidden;
+            box-shadow: 0 0 50px rgba(0, 255, 255, 0.2), 0 0 15px rgba(255, 215, 0, 0.3);
+            border: 4px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        canvas {
+            image-rendering: pixelated; display: block;
+            width: 100%; height: 100%;
+        }
+
+        /* Sleek UI Screens */
+        .screen {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            background: linear-gradient(135deg, rgba(10, 10, 25, 0.85), rgba(0, 0, 0, 0.95));
+            backdrop-filter: blur(4px); z-index: 20; text-align: center;
+            box-sizing: border-box; padding: 20px;
+            transition: opacity 0.3s ease;
+        }
+        .hidden { opacity: 0; pointer-events: none; }
+        
+        h1 { 
+            font-size: 60px; color: #FFD700; margin: 0 0 10px 0;
+            text-shadow: 0 4px 0 #B8860B, 0 0 20px rgba(255,215,0,0.6);
+            animation: float 3s ease-in-out infinite;
+        }
+        h2 { font-size: 40px; color: #0DF; text-shadow: 0 3px 0 #008B8B; margin-top: 0; }
+        p { font-size: 26px; margin: 10px 0; color: #E0F7FA; }
+        
+        .menu-buttons { display: flex; flex-wrap: wrap; justify-content: center; width: 100%; }
+        
+        button {
+            background: linear-gradient(to bottom, #FFD700, #DAA520);
+            color: #111; border: 2px solid #FFF; border-radius: 8px;
+            padding: 12px 20px; font-size: 22px; font-family: 'VT323', monospace;
+            font-weight: bold; cursor: pointer; margin: 8px;
+            box-shadow: 0 6px 0 #8B6508, 0 10px 15px rgba(0,0,0,0.5);
+            transition: all 0.1s; text-transform: uppercase;
+        }
+        button:hover { filter: brightness(1.2); transform: translateY(-2px); box-shadow: 0 8px 0 #8B6508, 0 12px 20px rgba(0,0,0,0.6); }
+        button:active { transform: translateY(4px); box-shadow: 0 2px 0 #8B6508; }
+        button:disabled { 
+            background: #444; color: #888; border-color: #555; 
+            box-shadow: 0 6px 0 #222; cursor: not-allowed; filter: none; transform: none;
+        }
+
+        /* Input Fields */
+        input[type="text"] {
+            background: rgba(0,0,0,0.5); color: #FFF; border: 2px solid #0DF; border-radius: 8px;
+            padding: 10px; font-size: 32px; font-family: 'VT323', monospace; text-align: center;
+            text-transform: uppercase; width: 180px; margin-bottom: 15px; outline: none;
+            box-shadow: inset 0 0 10px rgba(0, 255, 255, 0.2);
+        }
+
+        /* Multiplayer Specific */
+        .btn-coop { background: linear-gradient(to bottom, #0DF, #008B8B); color: #FFF; border-color: #E0F7FA; box-shadow: 0 6px 0 #005555; }
+        .btn-coop:hover { box-shadow: 0 8px 0 #005555; filter: brightness(1.2); }
+        .btn-coop:active { box-shadow: 0 2px 0 #005555; }
+        
+        .lobby-code-box {
+            background: #111; border: 2px dashed #FFD700; padding: 15px 30px; 
+            font-size: 48px; color: #FFD700; letter-spacing: 5px; border-radius: 10px;
+            margin: 10px 0; user-select: text;
+        }
+        
+        .player-list {
+            background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.2);
+            width: 80%; border-radius: 8px; padding: 10px; margin-bottom: 15px;
+            text-align: left;
+        }
+        .player-slot { font-size: 22px; color: #AAA; border-bottom: 1px solid rgba(255,255,255,0.1); padding: 5px 0; }
+        .player-slot.active { color: #0DF; text-shadow: 0 0 5px rgba(0,255,255,0.5); }
+
+        /* Delete Button */
+        .btn-delete {
+            background: linear-gradient(to bottom, #FF4444, #AA0000);
+            color: #FFF; border-color: #FFaaaa; box-shadow: 0 6px 0 #550000;
+            font-size: 18px; padding: 8px 16px; margin-top: 20px;
+        }
+        .btn-delete:hover { box-shadow: 0 8px 0 #550000; filter: brightness(1.3); }
+        .btn-delete:active { box-shadow: 0 2px 0 #550000; }
+
+        /* HUD Overlay */
+        #hud {
+            position: absolute; top: 15px; left: 15px; right: 15px;
+            display: flex; justify-content: space-between; padding: 10px 15px;
+            background: rgba(0, 0, 0, 0.5); border-radius: 10px; border: 1px solid rgba(255,255,255,0.2);
+            font-size: 24px; text-shadow: 2px 2px 0 #000; z-index: 10;
+        }
+        .hud-left { display: flex; flex-direction: column; align-items: flex-start; }
+        #hud-score { color: #0DF; text-shadow: 0 0 10px rgba(0,255,255,0.5); }
+        #hud-survival { color: #FFF; font-size: 20px; margin-top: -5px; }
+        #hud-total { color: #FFD700; text-shadow: 0 0 10px rgba(255,215,0,0.5); }
+        
+        .depths-timer { color: #FF4444 !important; text-shadow: 0 0 15px rgba(255,0,0,0.8) !important; font-size: 28px; }
+
+        /* Shop Grid */
+        .shop-grid { 
+            display: grid; grid-template-columns: 1fr 1fr; gap: 10px; 
+            width: 100%; max-width: 360px; margin-bottom: 10px; 
+            max-height: 350px; overflow-y: auto; padding-right: 5px;
+        }
+        .shop-grid::-webkit-scrollbar { width: 8px; }
+        .shop-grid::-webkit-scrollbar-thumb { background: #FFD700; border-radius: 4px; }
+        
+        .shop-item {
+            background: rgba(255, 255, 255, 0.05); padding: 10px; 
+            border: 2px solid rgba(255, 255, 255, 0.2); border-radius: 10px;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+        }
+        .shop-item span { font-size: 20px; margin-bottom: 5px; color: #FFF; text-align: center; }
+        .shop-item button { margin: 0; font-size: 16px; padding: 6px 10px; }
+        
+        .depths-item { border-color: #880000 !important; background: rgba(50,0,0,0.5) !important; animation: pulse 2s infinite; }
+        .racetrack-item { border-color: #FFD700 !important; background: rgba(50,50,0,0.5) !important; animation: pulseFast 1s infinite; }
+
+        @keyframes float { 0% { transform: translateY(0px); } 50% { transform: translateY(-10px); } 100% { transform: translateY(0px); } }
+        @keyframes pulse { 0% { box-shadow: 0 0 5px #800; } 50% { box-shadow: 0 0 20px #f00; } 100% { box-shadow: 0 0 5px #800; } }
+        @keyframes pulseFast { 0% { box-shadow: 0 0 5px #880; } 50% { box-shadow: 0 0 20px #ff0; } 100% { box-shadow: 0 0 5px #880; } }
+    </style>
+</head>
+<body onclick="initAudio()">
+
+<div id="game-container">
+    <canvas id="gameCanvas" width="400" height="600"></canvas>
+    
+    <div id="hud" class="hidden">
+        <div class="hud-left">
+            <span id="hud-score">Run: <span id="score">0</span></span>
+            <span id="hud-survival">Score: <span id="survival-score">0</span></span>
+        </div>
+        <span id="hud-total">Bank: <span id="totalFish">0</span></span>
+    </div>
+
+    <div id="menu-screen" class="screen">
+        <h1>PENG WIN</h1>
+        <p>Total Fish: <span id="menu-total">0</span> 🐟</p>
+        <p style="font-size: 22px; color: #FFF; margin-top: -5px;">High Score: <span id="menu-highscore">0</span></p>
+        
+        <div class="menu-buttons">
+            <button onmousedown="sfxClick()" onclick="startGame()" style="width: 80%; font-size: 28px;">START SOLO</button>
+            <button class="btn-coop" onmousedown="sfxClick()" onclick="openCoopMenu()" style="width: 80%; font-size: 24px;">CO-OP MODE</button>
+            <button onmousedown="sfxClick()" onclick="openShop()">BIOMES</button>
+            <button onmousedown="sfxClick()" onclick="openSkins()">SKINS</button>
+        </div>
+        
+        <button class="btn-delete" onmousedown="sfxClick()" onclick="deleteData()">WIPE SAVE DATA</button>
+    </div>
+
+    <div id="coop-menu-screen" class="screen hidden">
+        <h2>MULTIPLAYER</h2>
+        <p>Play with up to 4 friends!</p>
+        <p style="font-size: 16px; color: #AAA;">(Requires backend server to sync)</p>
+        <div class="menu-buttons" style="margin-top: 20px;">
+            <button class="btn-coop" onmousedown="sfxClick()" onclick="createLobby()" style="width: 80%;">CREATE LOBBY</button>
+            <button class="btn-coop" onmousedown="sfxClick()" onclick="openJoinScreen()" style="width: 80%;">JOIN LOBBY</button>
+            <button onmousedown="sfxClick()" onclick="returnToMenu()" style="margin-top: 20px; width: 80%;">BACK TO MENU</button>
+        </div>
+    </div>
+
+    <div id="join-screen" class="screen hidden">
+        <h2>JOIN LOBBY</h2>
+        <p>Enter 5-Letter Code:</p>
+        <input type="text" id="lobby-input" maxlength="5" autocomplete="off" spellcheck="false">
+        <button class="btn-coop" onmousedown="sfxClick()" onclick="joinLobby()" style="width: 80%;">JOIN</button>
+        <button onmousedown="sfxClick()" onclick="openCoopMenu()" style="margin-top: 20px; width: 80%;">BACK</button>
+    </div>
+
+    <div id="lobby-screen" class="screen hidden">
+        <h2>LOBBY</h2>
+        <p>Share this code to invite:</p>
+        <div class="lobby-code-box" id="lobby-code-display">XXXXX</div>
+        
+        <div class="player-list">
+            <div class="player-slot active">1. You (Host)</div>
+            <div class="player-slot">2. Waiting for player...</div>
+            <div class="player-slot">3. Waiting for player...</div>
+            <div class="player-slot">4. Waiting for player...</div>
+            <div class="player-slot">5. Waiting for player...</div>
+        </div>
+
+        <button id="lobby-start-btn" class="btn-coop" onmousedown="sfxClick()" onclick="startLobbyGame()" style="width: 80%; font-size: 24px; display:none;">START GAME</button>
+        <button onmousedown="sfxClick()" onclick="returnToMenu()" style="margin-top: 10px; width: 80%;">LEAVE LOBBY</button>
+    </div>
+
+    <div id="shop-screen" class="screen hidden">
+        <h2>BIOME SHOP</h2>
+        <p style="margin-bottom: 10px;">Bank: <span id="shop-total">0</span> 🐟</p>
+        <div id="shop-items" class="shop-grid"></div>
+        <button onmousedown="sfxClick()" onclick="returnToMenu()" style="margin-top: 10px; width: 80%;">BACK TO MENU</button>
+    </div>
+
+    <div id="skins-screen" class="screen hidden">
+        <h2>PENGUIN SKINS</h2>
+        <p style="margin-bottom: 10px;">Bank: <span id="skins-total">0</span> 🐟</p>
+        <div id="skin-items" class="shop-grid"></div>
+        <button onmousedown="sfxClick()" onclick="returnToMenu()" style="margin-top: 10px; width: 80%;">BACK TO MENU</button>
+    </div>
+
+    <div id="game-over-screen" class="screen hidden">
+        <h1 id="go-title" style="color: #FF4444; text-shadow: 0 4px 0 #8B0000, 0 0 20px rgba(255,0,0,0.6);">CRASHED!</h1>
+        <p id="go-subtitle">Fish Earned: <span id="end-score">0</span></p>
+        <button onmousedown="sfxClick()" onclick="startGame()">PLAY AGAIN</button>
+        <button onmousedown="sfxClick()" onclick="returnToMenu()">MAIN MENU</button>
+    </div>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+    // --- ADVANCED AUDIO ENGINE ---
+    let audioCtx;
+    function initAudio() {
+        if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        } else if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+        }
+    }
+
+    function sfxClick() {
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(600, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(300, audioCtx.currentTime + 0.05);
+        gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.05);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(); osc.stop(audioCtx.currentTime + 0.05);
+    }
+
+    function sfxFish() {
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(600, audioCtx.currentTime); 
+        osc.frequency.exponentialRampToValueAtTime(1200, audioCtx.currentTime + 0.08); 
+        gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.15);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(); osc.stop(audioCtx.currentTime + 0.15);
+    }
+
+    function sfxGold() {
+        if (!audioCtx) return;
+        [523.25, 659.25, 783.99, 1046.50].forEach((freq, i) => { 
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.value = freq;
+            gain.gain.setValueAtTime(0, audioCtx.currentTime + i*0.05);
+            gain.gain.linearRampToValueAtTime(0.2, audioCtx.currentTime + i*0.05 + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + i*0.05 + 0.4);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(audioCtx.currentTime + i*0.05);
+            osc.stop(audioCtx.currentTime + i*0.05 + 0.4);
+        });
+    }
+
+    function sfxHit() {
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(40, audioCtx.currentTime + 0.2);
+        gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(); osc.stop(audioCtx.currentTime + 0.2);
+    }
+
+    function sfxCrash() {
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const oscGain = audioCtx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(20, audioCtx.currentTime + 0.5);
+        oscGain.gain.setValueAtTime(0.5, audioCtx.currentTime);
+        oscGain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+        osc.connect(oscGain); oscGain.connect(audioCtx.destination);
+        osc.start(); osc.stop(audioCtx.currentTime + 0.5);
+
+        const bufferSize = audioCtx.sampleRate * 0.5;
+        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+        
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = buffer;
+        const noiseFilter = audioCtx.createBiquadFilter();
+        noiseFilter.type = 'lowpass'; 
+        noiseFilter.frequency.setValueAtTime(800, audioCtx.currentTime);
+        noiseFilter.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.5);
+        
+        const noiseGain = audioCtx.createGain();
+        noiseGain.gain.setValueAtTime(0.6, audioCtx.currentTime);
+        noiseGain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+        
+        noise.connect(noiseFilter); noiseFilter.connect(noiseGain); noiseGain.connect(audioCtx.destination);
+        noise.start(); noise.stop(audioCtx.currentTime + 0.5);
+    }
+
+    function sfxWin() {
+        if (!audioCtx) return;
+        [440, 554.37, 659.25, 880, 1108.73].forEach((freq, i) => { 
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'square';
+            osc.frequency.value = freq;
+            let delay = i * 0.1;
+            gain.gain.setValueAtTime(0, audioCtx.currentTime + delay);
+            gain.gain.linearRampToValueAtTime(0.15, audioCtx.currentTime + delay + 0.05);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + delay + 0.8);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(audioCtx.currentTime + delay);
+            osc.stop(audioCtx.currentTime + delay + 0.8);
+        });
+    }
+
+    // --- GAME ENGINE ---
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = false; 
+
+    // --- GAME DATA & STORAGE ---
+    let totalFish = parseInt(localStorage.getItem('pengWinTotalFish')) || 0;
+    let unlockedBiomes = JSON.parse(localStorage.getItem('pengWinUnlocked')) || ['snow'];
+    let currentBiomeId = localStorage.getItem('pengWinCurrentBiome') || 'snow';
+    let highScore = parseInt(localStorage.getItem('pengWinHighScore')) || 0; 
+    let unlockedSkins = JSON.parse(localStorage.getItem('pengWinUnlockedSkins')) || ['default'];
+    let currentSkinId = localStorage.getItem('pengWinCurrentSkin') || 'default';
+
+    const biomes = {
+        snow: { name: 'Frost', cost: 0, mult: 1, bg: '#E0F7FA', line: '#B2EBF2', obs: ['tree', 'rock'], pColor: '#FFF', fColor: '#00FFFF' },
+        desert: { name: 'Dunes', cost: 20, mult: 2, bg: '#F4A460', line: '#DE8B44', obs: ['cactus', 'rock'], pColor: '#EEDD82', fColor: '#FF8C00' },
+        grassland: { name: 'Meadow', cost: 50, mult: 3, bg: '#90EE90', line: '#3CB371', obs: ['bush', 'log'], pColor: '#556B2F', fColor: '#32CD32' },
+        ocean: { name: 'Abyss', cost: 100, mult: 4, bg: '#20B2AA', line: '#008B8B', obs: ['coral', 'rock'], pColor: '#E0FFFF', fColor: '#FF1493' },
+        inferno: { name: 'Inferno', cost: 200, mult: 5, bg: '#330000', line: '#8B0000', obs: ['magma', 'rock'], pColor: '#FFA500', fColor: '#FF4500' },
+        cosmos: { name: 'Cosmos', cost: 300, mult: 6, bg: '#0B0B1A', line: '#4B0082', obs: ['meteor', 'satellite'], pColor: '#E6E6FA', fColor: '#8A2BE2' },
+        cyber: { name: 'Cyber', cost: 500, mult: 7, bg: '#000011', line: '#00FF00', obs: ['glitch', 'tower'], pColor: '#00FFFF', fColor: '#00FF00' },
+        depths: { name: 'The Depths', cost: 0, mult: 0, bg: '#010103', line: '#111122', obs: ['tentacle', 'mine'], pColor: '#444488', fColor: '#FF0000', secret: true },
+        racetrack: { name: 'Racetrack', cost: 0, mult: 10, bg: '#3a3b3c', line: '#FFFFFF', obs: ['cone', 'tire'], pColor: '#FF0000', fColor: '#00E5FF', secret: true }
+    };
+
+    const skinData = {
+        default: { name: 'Classic Peng', cost: 0, color: '#FFFFFF',
+            f1: ["  BBBB  ", " BWWBWWB", " BWBWBWB", "  BBOB  ", " BWWWWB ", " BWWWWB ", "BBWWWWBB", "  O  O  "],
+            f2: ["  BBBB  ", " BWWBWWB", " BWBWBWB", "  BBOB  ", " BWWWWB ", "BBWWWWBB", " BWWWWB ", " O    O "]
+        },
+        bartguin: { name: 'Bartguin', cost: 10, color: '#FFD700',
+            f1: [ " Y Y Y Y", " YWWYWWY", " YWBYBWY", "  YYYY  ", " YMMMMY ", " YMMMMY ", "  UUUU  ", "  B  B  " ],
+            f2: [ " Y Y Y Y", " YWWYWWY", " YWBYBWY", "  YYYY  ", " YMMMMY ", "  MMMM  ", "   UU   ", " B    B " ]
+        },
+        caleb: { name: 'Chiefguin', cost: 150, color: '#228B22',
+            f1: [ "  GGGG  ", " GOOOOG ", " GGOOGG ", "  GDDG  ", " DGGGGD ", " DGGGGD ", "DDGGGGDD", "  R  R  " ],
+            f2: [ "  GGGG  ", " GOOOOG ", " GGOOGG ", "  GDDG  ", " DGGGGD ", "DDGGGGDD", " DGGGGD ", " R    R " ]
+        },
+        car: { name: 'Sports Car', cost: 5000, color: '#FF0000',
+            f1: [ "  QYYQ  ", " XQQQQX ", " XQQQQX ", "  QQQQ  ", "  QQQQ  ", " XQQQQX ", " XQQQQX ", "  QMMQ  " ],
+            f2: [ "  QYYQ  ", " XQQQQX ", " XQQQQX ", "  QQQQ  ", "  QQQQ  ", " XQQQQX ", " XQQQQX ", "  OYYO  " ],
+            f_left1: [ "  QYYQ  ", "XXQQQXX", " XXQQQXX", "  QQQQ  ", "  QQQQ  ", "XXQQQXX ", " XXQQQXX", "  QMMQ  " ],
+            f_left2: [ "  QYYQ  ", "XXQQQXX ", " XXQQQXX", "  QQQQ  ", "  QQQQ  ", "XXQQQXX ", " XXQQQXX", "  OYYO  " ],
+            f_right1: [ "  QYYQ  ", " XXQQQXX", "XXQQQXX", "  QQQQ  ", "  QQQQ  ", " XXQQQXX", "XXQQQXX", "  QMMQ  " ],
+            f_right2: [ "  QYYQ  ", " XXQQQXX", "XXQQQXX ", "  QQQQ  ", "  QQQQ  ", " XXQQQXX", "XXQQQXX", "  OYYO  " ]
+        },
+        skeleguin: { name: 'Skeleguin', cost: 500, color: '#DDDDDD', 
+            f1: [ "  WWWWW ", " WW W WW ", " WWWWWW ", "   WW   ", " WWWWWW ", " W WW W ", "W  WW  W", "  W  W  " ],
+            f2: [ "  WWWWW ", " WW W WW ", " WWWWWW ", "   WW   ", "   WWWW ", "WWWWW   ", "   WW   ", " W    W " ]
+        },
+        golden: { name: 'Golden Peng', cost: 2500, color: '#FFD700',
+            f1: ["  YYYY  ", " YWWBYWY", " YWBWBWY", "  YBOB  ", " YYYYYY ", " YYYYYY ", "YYYYYYYY", "  O  O  "],
+            f2: ["  YYYY  ", " YWWBYWY", " YWBWBWY", "  YBOB  ", " YYYYYY ", "YYYYYYYY", " YYYYYY ", " O    O "]
+        }
+    };
+
+    function checkSecretUnlocks() {
+        if (unlockedBiomes.length >= 7 && !unlockedBiomes.includes('depths')) {
+            unlockedBiomes.push('depths'); localStorage.setItem('pengWinUnlocked', JSON.stringify(unlockedBiomes));
+        }
+        if (!unlockedBiomes.includes('racetrack')) {
+            if (unlockedSkins.includes('car') && highScore >= 500 && totalFish >= 500) {
+                unlockedBiomes.push('racetrack'); localStorage.setItem('pengWinUnlocked', JSON.stringify(unlockedBiomes));
+            }
+        }
+    }
+
+    function saveProgress() {
+        localStorage.setItem('pengWinTotalFish', totalFish); localStorage.setItem('pengWinUnlocked', JSON.stringify(unlockedBiomes));
+        localStorage.setItem('pengWinCurrentBiome', currentBiomeId); localStorage.setItem('pengWinHighScore', highScore);
+        localStorage.setItem('pengWinUnlockedSkins', JSON.stringify(unlockedSkins)); localStorage.setItem('pengWinCurrentSkin', currentSkinId);
+        checkSecretUnlocks(); updateUI();
+    }
+
+    function deleteData() {
+        if (confirm("Are you sure you want to completely wipe all your fish, biomes, SKINS, and high scores? This CANNOT be undone!")) {
+            localStorage.clear(); totalFish = 0; unlockedBiomes = ['snow']; currentBiomeId = 'snow';
+            unlockedSkins = ['default']; currentSkinId = 'default'; highScore = 0;
+            saveProgress(); alert("Save data wiped successfully.");
+        }
+    }
+
+    // --- PIXEL ART GENERATOR ---
+    const palettes = { 
+        'B':'#0A0A1A', 'W':'#FFF', 'O':'#FF8C00', 'G':'#228B22', 'T':'#8B4513', 'R':'#708090', 
+        'Y':'#FFD700', 'L':'#00FFFF', 'D':'#006400', 'C':'#FF69B4', 'S':'#A0522D', 'V':'#32CD32', 
+        'P':'#FF1493', 'M':'#FF4500', 'I':'#4B0082', 'U':'#8A2BE2', 'N':'#00FF00', 'X':'#222', 'Q':'#FF0000'
+    };
+
+    function renderSprite(pattern, scale = 5) {
+        const c = document.createElement('canvas'); c.width = pattern[0].length * scale; c.height = pattern.length * scale;
+        const x = c.getContext('2d');
+        for(let row = 0; row < pattern.length; row++) {
+            for(let col = 0; col < pattern[row].length; col++) {
+                if(palettes[pattern[row][col]]) { x.fillStyle = palettes[pattern[row][col]]; x.fillRect(col * scale, row * scale, scale, scale); }
+            }
+        }
+        return c;
+    }
+
+    const sprites = {
+        fish_snow1: renderSprite(["   LL   ", " LLLLLL ", "WLBLLLLW", " LLLLLL ", "   LL   "]),
+        fish_snow2: renderSprite(["   LL   ", " LLLLLL ", " LBLLLL ", "WLLLLLLW", "   LL   "]),
+        fish_desert1: renderSprite(["   OO   ", " OOOOOO ", "WOBOOOOW", " OOOOOO ", "   OO   "]),
+        fish_desert2: renderSprite(["   OO   ", " OOOOOO ", " OBOOOO ", "WOOOOOOW", "   OO   "]),
+        fish_grassland1: renderSprite(["   VV   ", " VVVVVV ", "WVBVVVVW", " VVVVVV ", "   VV   "]),
+        fish_grassland2: renderSprite(["   VV   ", " VVVVVV ", " VBVVVV ", "WVVVVVVW", "   VV   "]),
+        fish_ocean1: renderSprite(["   PP   ", " PPPPPP ", "WPBPPPPW", " PPPPPP ", "   PP   "]),
+        fish_ocean2: renderSprite(["   PP   ", " PPPPPP ", " PBPPPP ", "WPPPPPPW", "   PP   "]),
+        fish_inferno1: renderSprite(["   MM   ", " MMMMMM ", "YMBMMMMY", " MMMMMM ", "   MM   "]),
+        fish_inferno2: renderSprite(["   MM   ", " MMMMMM ", " MBMMMM ", "YMMMMMMY", "   MM   "]),
+        fish_cosmos1: renderSprite(["   UU   ", " UUUUUU ", "WUBUUUUW", " UUUUUU ", "   UU   "]),
+        fish_cosmos2: renderSprite(["   UU   ", " UUUUUU ", " UBUUUU ", "WUUUUUUW", "   UU   "]),
+        fish_cyber1: renderSprite(["   NN   ", " NNNNNN ", "LNBNNNNL", " NNNNNN ", "   NN   "]),
+        fish_cyber2: renderSprite(["   NN   ", " NNNNNN ", " NBNNNN ", "LNNNNNNL", "   NN   "]),
+        fish_racetrack1: renderSprite(["   LL   ", " LLLLLL ", "WLBLWWLW", " LLLLLL ", "   LL   "]),
+        fish_racetrack2: renderSprite(["   LL   ", " LLLLLL ", " LBLWWL ", "WLLLLLLW", "   LL   "]),
+        gold1: renderSprite(["   YY   ", " YYYYYY ", "WYBYYYYW", " YYYYYY ", "   YY   "]),
+        gold2: renderSprite(["   YY   ", " YYYYYY ", " YBYYYY ", "WYYYYYYW", "   YY   "]), 
+        tree: renderSprite(["   GG   ", "  GGGG  ", " GGGGGG ", "GGGGGGGG", "   TT   ", "   TT   "]),
+        rock: renderSprite(["        ", "        ", "   RR   ", "  RRRR  ", " RRRRRR "]),
+        cactus: renderSprite(["   D    ", " C DDD  ", " DDDDD  ", "  DDD D ", "  DDD   ", "  DDD   "]),
+        bush: renderSprite(["        ", "  GGGG  ", " GGGGGG ", " GGGGGG ", "  GGGG  "]),
+        log: renderSprite(["        ", "        ", "        ", "  SSTS  ", " SSTTSS "]),
+        coral: renderSprite([" C    C ", " CC  CC ", "  CCCC  ", "   CC   ", "   CC   "]),
+        magma: renderSprite(["   M    ", "  MYM   ", " YMMMY  ", " MMMMMM ", " MYMMYM "]),
+        meteor: renderSprite(["  RRR   ", " RRBRR  ", " RRRRRR ", " RRBRRR ", "  RRRR  "]),
+        satellite: renderSprite([" WW  WW ", " LLWWLL ", " LLWWLL ", " WW  WW ", "   RR   "]),
+        glitch: renderSprite([" N    N ", "   CC   ", " W NN W ", " CC  CC ", " N    W "]),
+        tower: renderSprite(["   LL   ", "   LL   ", "  LLLL  ", "  RLLR  ", "  RRRR  "]),
+        tentacle: renderSprite(["   U    ", "  UP    ", "  U     ", "   UP   ", "   U    ", "  UU    "]),
+        mine: renderSprite(["   X    ", "  XXX   ", " XQXQX  ", "  XXX   ", "   X    "]),
+        cone: renderSprite(["   O    ", "  OOO   ", " WOOOW  ", " OOOOOO ", "OOOOOOOO"]),
+        tire: renderSprite(["  XXXX  ", " XXWWXX ", " XWWWWX ", " XXWWXX ", "  XXXX  "])
+    };
+
+    for (const [id, skin] of Object.entries(skinData)) {
+        sprites['skin_' + id + '_1'] = renderSprite(skin.f1);
+        sprites['skin_' + id + '_2'] = renderSprite(skin.f2);
+        if (skin.f_left1) {
+            sprites['skin_' + id + '_left_1'] = renderSprite(skin.f_left1); sprites['skin_' + id + '_left_2'] = renderSprite(skin.f_left2);
+            sprites['skin_' + id + '_right_1'] = renderSprite(skin.f_right1); sprites['skin_' + id + '_right_2'] = renderSprite(skin.f_right2);
+        }
+    }
+
+    // --- GAME STATE ---
+    let score = 0; let survivalScore = 0; let itemsCollected = 0; 
+    let gameState = 'menu'; let frameCount = 0; let currentSpeed = 7; 
+    let screenShake = 0; let damageFlash = 0;
+    const MAX_DEPTHS_FRAMES = 3600; let depthsTimer = MAX_DEPTHS_FRAMES;
+    const player = { x: 200, y: 500, size: 30, vx: 0, speed: 1.8, friction: 0.80, rotation: 0, invincTimer: 0 };
+    let entities = []; let speedLines = []; let particles = []; let trails = [];
+    const keys = { a: false, d: false };
+
+    // --- MULTIPLAYER STATE ---
+    // Only connect if socket.io is available (fails gracefully in solo offline mode)
+    let socket = null;
+    if (typeof io !== 'undefined') {
+        socket = io();
+    }
+    let isMultiplayer = false;
+    let isHost = false;
+    let currentLobbyCode = '';
+    let otherPlayers = {};
+
+    // --- SOCKET LISTENERS ---
+    if (socket) {
+        socket.on('lobbyCreated', (data) => {
+            isHost = true;
+            currentLobbyCode = data.code;
+            document.getElementById('lobby-code-display').innerText = currentLobbyCode;
+            updateLobbyUI(data.players);
+        });
+
+        socket.on('lobbyUpdate', (data) => { updateLobbyUI(data.players); });
+
+        socket.on('lobbyError', (msg) => { alert(msg); });
+
+        socket.on('gameStarted', (data) => {
+            isMultiplayer = true;
+            startGame();
+        });
+
+        socket.on('playerMoved', (data) => {
+            otherPlayers[data.id] = data;
+        });
+    }
+
+    // --- INPUT ---
+    window.addEventListener('keydown', (e) => {
+        initAudio(); 
+        const k = e.key.toLowerCase();
+        if (k === 'a' || e.code === 'ArrowLeft') keys.a = true;
+        if (k === 'd' || e.code === 'ArrowRight') keys.d = true;
+    });
+    window.addEventListener('keyup', (e) => {
+        const k = e.key.toLowerCase();
+        if (k === 'a' || e.code === 'ArrowLeft') keys.a = false;
+        if (k === 'd' || e.code === 'ArrowRight') keys.d = false;
+    });
+
+    // --- UI MANAGEMENT ---
+    function hideAllScreens() { document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden')); }
+    
+    function formatTime(frames) { let sec = Math.ceil(frames / 60); let m = Math.floor(sec / 60); let s = (sec % 60).toString().padStart(2, '0'); return `${m}:${s}`; }
+
+    function updateUI() {
+        document.getElementById('menu-total').innerText = totalFish; document.getElementById('shop-total').innerText = totalFish;
+        document.getElementById('skins-total').innerText = totalFish; document.getElementById('totalFish').innerText = totalFish; document.getElementById('menu-highscore').innerText = highScore;
+        const hudScore = document.getElementById('hud-score');
+        if (currentBiomeId === 'depths') hudScore.innerHTML = `<span class="depths-timer">SURVIVE: ${formatTime(depthsTimer)}</span>`;
+        else hudScore.innerHTML = `Run: <span id="score">${score}</span>`;
+    }
+
+    function returnToMenu() {
+        gameState = 'menu'; isMultiplayer = false; isHost = false; currentLobbyCode = ''; otherPlayers = {};
+        hideAllScreens(); document.getElementById('menu-screen').classList.remove('hidden'); document.getElementById('hud').classList.add('hidden');
+        checkSecretUnlocks(); updateUI();
+    }
+
+    // -- CO-OP LOGIC --
+    function openCoopMenu() { hideAllScreens(); document.getElementById('coop-menu-screen').classList.remove('hidden'); }
+
+    function createLobby() {
+        if (!socket) return alert("Multiplayer server is not connected.");
+        socket.emit('createLobby', { skin: currentSkinId });
+        hideAllScreens();
+        document.getElementById('lobby-screen').classList.remove('hidden');
+        const startBtn = document.getElementById('lobby-start-btn');
+        if(startBtn) startBtn.style.display = 'block'; 
+    }
+
+    function openJoinScreen() {
+        hideAllScreens(); document.getElementById('lobby-input').value = '';
+        document.getElementById('join-screen').classList.remove('hidden'); document.getElementById('lobby-input').focus();
+    }
+
+    function joinLobby() {
+        if (!socket) return alert("Multiplayer server is not connected.");
+        const code = document.getElementById('lobby-input').value.toUpperCase();
+        if (code.length === 5) {
+            currentLobbyCode = code;
+            socket.emit('joinLobby', { code: currentLobbyCode, skin: currentSkinId });
+            hideAllScreens(); document.getElementById('lobby-screen').classList.remove('hidden');
+            const startBtn = document.getElementById('lobby-start-btn');
+            if(startBtn) startBtn.style.display = 'none';
+        } else alert("Please enter a valid 5-character code.");
+    }
+
+    function startLobbyGame() {
+        if(isHost && socket) { socket.emit('startGame', currentLobbyCode); }
+    }
+
+    function updateLobbyUI(players) {
+        const listDiv = document.querySelector('.player-list');
+        listDiv.innerHTML = '';
+        for(let i=0; i<5; i++) {
+            if (players[i]) {
+                const isActive = (socket && players[i].id === socket.id) ? 'active' : '';
+                listDiv.innerHTML += `<div class="player-slot ${isActive}">${i+1}. ${players[i].name} (Skin: ${skinData[players[i].skin].name})</div>`;
+            } else {
+                listDiv.innerHTML += `<div class="player-slot">Waiting for player...</div>`;
+            }
+        }
+    }
+
+    // -- SHOPS --
+    function openShop() { checkSecretUnlocks(); hideAllScreens(); document.getElementById('shop-screen').classList.remove('hidden'); renderShop(); }
+    function openSkins() { hideAllScreens(); document.getElementById('skins-screen').classList.remove('hidden'); renderSkins(); }
+
+    function renderShop() {
+        const shopDiv = document.getElementById('shop-items'); shopDiv.innerHTML = '';
+        for (const [id, biome] of Object.entries(biomes)) {
+            if (biome.secret && !unlockedBiomes.includes(id)) continue;
+            const isUnlocked = unlockedBiomes.includes(id); const isSelected = currentBiomeId === id;
+            let btnHTML = isSelected ? `<button disabled>EQUIPPED</button>` : isUnlocked ? `<button onmousedown="sfxClick()" onclick="equipBiome('${id}')">EQUIP</button>` : `<button ${(totalFish >= biome.cost) ? '' : 'disabled'} onmousedown="sfxClick()" onclick="buyBiome('${id}')">${biome.cost} 🐟</button>`;
+            let extraClass = id === 'depths' ? 'depths-item' : id === 'racetrack' ? 'racetrack-item' : '';
+            let multText = id === 'depths' ? `<br><span style="font-size: 14px; color: #FF4444;">(DEATH)</span>` : id === 'racetrack' ? `<br><span style="font-size: 14px; color: #FFD700;">(x${biome.mult} Fish - SECRET)</span>` : biome.mult > 1 ? `<br><span style="font-size: 14px; color: #FFD700;">(x${biome.mult} Fish)</span>` : '';
+            shopDiv.innerHTML += `<div class="shop-item ${extraClass}" style="border-color: ${biome.line};"><span style="color: ${(biome.bg.includes('000') || biome.bg === '#010103' || biome.bg === '#3a3b3c') ? '#FFF' : biome.bg}; filter: brightness(1.5); text-shadow: 0 2px 0 #000;">${biome.name} ${multText}</span>${btnHTML}</div>`;
+        }
+    }
+
+    function renderSkins() {
+        const skinsDiv = document.getElementById('skin-items'); skinsDiv.innerHTML = '';
+        for (const [id, skin] of Object.entries(skinData)) {
+            const isUnlocked = unlockedSkins.includes(id); const isSelected = currentSkinId === id;
+            let btnHTML = isSelected ? `<button disabled>EQUIPPED</button>` : isUnlocked ? `<button onmousedown="sfxClick()" onclick="equipSkin('${id}')">EQUIP</button>` : `<button ${(totalFish >= skin.cost) ? '' : 'disabled'} onmousedown="sfxClick()" onclick="buySkin('${id}')">${skin.cost} 🐟</button>`;
+            skinsDiv.innerHTML += `<div class="shop-item" style="border-color: ${skin.color};"><span style="color: ${skin.color}; text-shadow: 0 2px 0 #000;">${skin.name}</span>${btnHTML}</div>`;
+        }
+    }
+
+    function buyBiome(id) { if (totalFish >= biomes[id].cost && !unlockedBiomes.includes(id)) { totalFish -= biomes[id].cost; unlockedBiomes.push(id); saveProgress(); renderShop(); } }
+    function equipBiome(id) { currentBiomeId = id; saveProgress(); renderShop(); }
+    function buySkin(id) { if (totalFish >= skinData[id].cost && !unlockedSkins.includes(id)) { totalFish -= skinData[id].cost; unlockedSkins.push(id); saveProgress(); renderSkins(); } }
+    function equipSkin(id) { currentSkinId = id; saveProgress(); renderSkins(); }
+
+    // --- GAMEPLAY LOGIC ---
+    function startGame() {
+        hideAllScreens();
+        document.getElementById('hud').classList.remove('hidden');
+        score = 0; survivalScore = 0; itemsCollected = 0; 
+        currentSpeed = currentBiomeId === 'depths' ? 12 : currentBiomeId === 'racetrack' ? 10 : 7; 
+        depthsTimer = MAX_DEPTHS_FRAMES; player.x = 200; player.vx = 0; player.invincTimer = 0;
+        entities = []; speedLines = []; particles = []; trails = [];
+        gameState = 'playing'; frameCount = 0; screenShake = 0; damageFlash = 0;
+        document.getElementById('survival-score').innerText = survivalScore; updateUI();
+    }
+
+    function spawnParticles(x, y, color, count) {
+        for(let i=0; i<count; i++) particles.push({ x, y, vx: (Math.random()-0.5)*12, vy: (Math.random()-0.5)*12, life: Math.random()*20+15, maxLife: 35, color });
+    }
+
+    function spawnEntity() {
+        const isDepths = currentBiomeId === 'depths';
+        if (entities.length > (isDepths ? 12 : 8)) return; 
+        let type; let size = 30;
+        
+        if (isDepths) {
+            const obsList = biomes[currentBiomeId].obs; type = obsList[Math.floor(Math.random() * obsList.length)]; size = 40; 
+        } else {
+            const rand = Math.random();
+            if (rand > 0.96) { type = 'gold'; } 
+            else if (rand > 0.60) { const obsList = biomes[currentBiomeId].obs; type = obsList[Math.floor(Math.random() * obsList.length)]; size = 35; } 
+            else { type = 'fish'; }
+        }
+        entities.push({ x: Math.random()*(canvas.width-60)+30, y: -50, size, type, offset: Math.random()*10 });
+    }
+
+    function triggerGameOver(won) {
+        gameState = 'gameover'; document.getElementById('hud').classList.add('hidden');
+        const title = document.getElementById('go-title'); const subtitle = document.getElementById('go-subtitle');
+        if (survivalScore > highScore) highScore = survivalScore;
+
+        if (won) {
+            sfxWin(); title.innerText = "DEPTHS CONQUERED!"; title.style.color = "#00FFFF"; title.style.textShadow = "0 4px 0 #008B8B, 0 0 20px rgba(0,255,255,0.6)";
+            subtitle.innerHTML = "<span style='color:#FFD700;'>PRIZE: +10,000 FISH!</span>"; totalFish += 10000;
+        } else {
+            sfxCrash(); title.innerText = currentBiomeId === 'depths' ? "CRUSHED BY THE DEPTHS" : "CRASHED!"; title.style.color = "#FF4444"; title.style.textShadow = "0 4px 0 #8B0000, 0 0 20px rgba(255,0,0,0.6)";
+            if (currentBiomeId === 'depths') {
+                let survivedSecs = Math.ceil((MAX_DEPTHS_FRAMES - depthsTimer) / 60);
+                subtitle.innerHTML = `Survived: <span style="color:#FF4444;">${Math.floor(survivedSecs/60)}m ${survivedSecs%60}s</span><br><span style="color:#FFF; font-size: 20px;">Score: ${survivalScore}</span>`;
+            } else {
+                subtitle.innerHTML = `Fish Earned: <span>${score}</span><br><span style="color:#FFF; font-size: 20px;">Score: ${survivalScore}</span>`; totalFish += score; 
+            }
+        }
+        saveProgress(); setTimeout(() => { document.getElementById('game-over-screen').classList.remove('hidden'); }, 800);
+    }
+
+    function update() {
+        if (gameState !== 'playing') return;
+        frameCount++; const isDepths = currentBiomeId === 'depths';
+
+        if (frameCount % 6 === 0) { survivalScore++; document.getElementById('survival-score').innerText = survivalScore; }
+
+        if (isDepths) {
+            depthsTimer--; updateUI(); currentSpeed = Math.min(30, 10 + ((MAX_DEPTHS_FRAMES - depthsTimer) / 100));
+            if (depthsTimer <= 0) { triggerGameOver(true); return; }
+        } else {
+            let baseSpeed = currentBiomeId === 'racetrack' ? 10 : 7; currentSpeed = Math.min(26, baseSpeed + (itemsCollected * 0.2));
+        }
+
+        if (keys.a) player.vx -= player.speed; if (keys.d) player.vx += player.speed;
+        player.vx *= player.friction; player.x += player.vx; player.rotation = player.vx * 0.06;
+
+        if (player.x < 25) { player.x = 25; player.vx = 0; }
+        if (player.x > canvas.width - 25) { player.x = canvas.width - 25; player.vx = 0; }
+        if (player.invincTimer > 0) player.invincTimer--;
+
+        // Sync to server if multiplayer
+        if (isMultiplayer && socket && frameCount % 2 === 0) {
+            socket.emit('updatePosition', { code: currentLobbyCode, x: player.x, y: player.y, rotation: player.rotation, skin: currentSkinId });
+        }
+
+        if (frameCount % 2 === 0) trails.push({ x: player.x + (Math.random()-0.5)*15, y: player.y + 20, life: 1.0 });
+        for (let i = trails.length-1; i >= 0; i--) { trails[i].y += currentSpeed * 0.5; trails[i].life -= 0.05; if (trails[i].life <= 0) trails.splice(i, 1); }
+
+        let spawnRate = Math.max(isDepths ? 8 : 12, 40 - Math.floor(currentSpeed));
+        if (frameCount % spawnRate === 0) spawnEntity();
+        if (frameCount % 2 === 0) speedLines.push({ x: Math.random()*canvas.width, y: -50, length: Math.random()*60+30 });
+
+        for (let i = particles.length-1; i >= 0; i--) { particles[i].x += particles[i].vx; particles[i].y += particles[i].vy; particles[i].vy += 0.5; particles[i].life--; if (particles[i].life <= 0) particles.splice(i, 1); }
+        for (let i = speedLines.length-1; i >= 0; i--) { speedLines[i].y += currentSpeed * 1.8; if (speedLines[i].y > canvas.height) speedLines.splice(i, 1); }
+
+        for (let i = entities.length-1; i >= 0; i--) {
+            let ent = entities[i]; ent.y += currentSpeed; const dist = Math.hypot(player.x - ent.x, player.y - ent.y);
+            
+            if (dist < player.size/2 + ent.size/2) {
+                let multiplier = biomes[currentBiomeId].mult;
+                if (ent.type === 'fish') {
+                    sfxFish(); score += multiplier; itemsCollected++; updateUI();
+                    spawnParticles(ent.x, ent.y, biomes[currentBiomeId].fColor, 12); entities.splice(i, 1);
+                } 
+                else if (ent.type === 'gold') {
+                    sfxGold(); score += (5 * multiplier); itemsCollected++; updateUI(); player.invincTimer = 240; 
+                    spawnParticles(ent.x, ent.y, '#FFD700', 25); entities.splice(i, 1);
+                } 
+                else { 
+                    if (player.invincTimer > 0 && !isDepths) {
+                        sfxHit(); score += (2 * multiplier); itemsCollected++; updateUI();
+                        spawnParticles(ent.x, ent.y, '#FFF', 20); screenShake = 8; entities.splice(i, 1);
+                    } else { screenShake = 25; damageFlash = 1.0; triggerGameOver(false); }
+                } continue;
+            }
+            if (ent.y > canvas.height + 50) entities.splice(i, 1);
+        }
+    }
+
+    function draw() {
+        const b = biomes[currentBiomeId]; ctx.save();
+        if (screenShake > 0) { ctx.translate((Math.random()-0.5)*screenShake, (Math.random()-0.5)*screenShake); screenShake *= 0.9; if(screenShake < 0.5) screenShake = 0; }
+
+        ctx.fillStyle = player.invincTimer > 0 ? '#110022' : b.bg; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.strokeStyle = player.invincTimer > 0 ? '#FF00FF' : b.line; ctx.lineWidth = player.invincTimer > 0 ? 4 : 2;
+        speedLines.forEach(l => { ctx.beginPath(); ctx.moveTo(l.x, l.y); ctx.lineTo(l.x, l.y+l.length); ctx.stroke(); });
+
+        trails.forEach(t => { ctx.fillStyle = skinData[currentSkinId].color; ctx.globalAlpha = t.life * 0.5; ctx.beginPath(); ctx.arc(t.x, t.y, 4, 0, Math.PI*2); ctx.fill(); ctx.globalAlpha = 1.0; });
+
+        entities.forEach(ent => {
+            let spr;
+            if (ent.type === 'fish') { const baseName = 'fish_' + currentBiomeId; spr = (Math.floor(frameCount/8+ent.offset)%2===0) ? sprites[baseName+'1'] : sprites[baseName+'2']; } 
+            else if (ent.type === 'gold') { spr = (Math.floor(frameCount/5+ent.offset)%2===0) ? sprites.gold1 : sprites.gold2; } 
+            else { spr = sprites[ent.type]; }
+            
+            ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(ent.x, ent.y+18, 14, 5, 0, 0, Math.PI*2); ctx.fill();
+            
+            if (ent.type === 'tentacle' || ent.type === 'mine') {
+                ctx.save(); ctx.translate(ent.x, ent.y); ctx.rotate(Math.sin(frameCount*0.1 + ent.offset) * 0.2);
+                ctx.drawImage(spr, -spr.width/2, -spr.height/2); ctx.restore();
+            } else { ctx.drawImage(spr, ent.x - spr.width/2, ent.y - spr.height/2); }
+        });
+
+        // DRAW OTHER MULTIPLAYER GHOSTS
+        if (isMultiplayer) {
+            for (const id in otherPlayers) {
+                const op = otherPlayers[id];
+                ctx.save(); ctx.translate(op.x, op.y); ctx.rotate(op.rotation);
+                ctx.globalAlpha = 0.5; 
+                let opSkin = 'skin_' + op.skin + '_1';
+                if(sprites[opSkin]) ctx.drawImage(sprites[opSkin], -sprites[opSkin].width/2, -sprites[opSkin].height/2);
+                ctx.restore();
+            }
+        }
+
+        // DRAW PLAYER
+        ctx.save(); ctx.translate(player.x, player.y);
+        let skinBase = 'skin_' + currentSkinId;
+        
+        if (gameState === 'playing') {
+            ctx.rotate(player.rotation);
+            if (player.invincTimer > 0) {
+                const hue = (frameCount * 10) % 360; ctx.beginPath(); ctx.arc(0, 0, 35+Math.sin(frameCount*0.5)*5, 0, Math.PI*2);
+                ctx.fillStyle = `hsla(${hue}, 100%, 50%, 0.4)`; ctx.fill();
+            }
+            
+            let isMoving = Math.abs(player.vx) > 1.5; let frameSuffix = (isMoving && Math.floor(frameCount/5)%2===0) ? '_2' : '_1';
+            let pSpr = sprites[skinBase + frameSuffix];
+
+            if (sprites[skinBase + '_left_1']) {
+                if (player.vx < -1.5) pSpr = sprites[skinBase + '_left' + frameSuffix];
+                else if (player.vx > 1.5) pSpr = sprites[skinBase + '_right' + frameSuffix];
+            }
+            ctx.drawImage(pSpr, -pSpr.width/2, -pSpr.height/2);
+        } else { ctx.rotate(gameState === 'gameover' ? Math.PI : 0); ctx.drawImage(sprites[skinBase + '_1'], -sprites[skinBase + '_1'].width/2, -sprites[skinBase + '_1'].height/2); }
+        ctx.restore();
+        
+        particles.forEach(p => { ctx.fillStyle = p.color; ctx.globalAlpha = p.life / p.maxLife; ctx.fillRect(p.x, p.y, 6, 6); ctx.globalAlpha = 1.0; });
+        
+        let gradRadius = currentBiomeId === 'depths' ? 250 : 400;
+        let gradient = ctx.createRadialGradient(canvas.width/2, canvas.height/2, 50, canvas.width/2, canvas.height/2, gradRadius);
+        gradient.addColorStop(0, 'rgba(0,0,0,0)'); gradient.addColorStop(1, currentBiomeId === 'depths' ? 'rgba(0,0,0,0.95)' : 'rgba(0,0,0,0.6)');
+        ctx.fillStyle = gradient; ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        if (damageFlash > 0) { ctx.fillStyle = `rgba(255, 0, 0, ${damageFlash})`; ctx.fillRect(0, 0, canvas.width, canvas.height); damageFlash -= 0.05; }
+        ctx.restore(); 
+    }
+
+    function gameLoop() { update(); draw(); requestAnimationFrame(gameLoop); }
+
+    // Init
+    checkSecretUnlocks(); updateUI(); renderShop(); renderSkins(); gameLoop(); 
+
+</script>
+</body>
+</html>
